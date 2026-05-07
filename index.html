@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🪂 伞翼级别选择器 - 50题专业版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 10px; }
+        .header p { font-size: 14px; opacity: 0.9; }
+
+        .warning-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px;
+        }
+        .warning-box h3 { color: #856404; font-size: 18px; margin-bottom: 10px; }
+        .warning-box p { color: #856404; font-size: 14px; line-height: 1.6; }
+        .warning-box .highlight { background: #ffc107; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+
+        .section { padding: 20px; border-bottom: 1px solid #eee; }
+        .section-title { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        .section-title .icon { width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+
+        .question { margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 12px; }
+        .question-text { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #333; }
+        .options label { display: block; padding: 12px; margin-bottom: 8px; background: white; border: 2px solid #e0e0e0; border-radius: 10px; cursor: pointer; transition: all 0.3s; font-size: 14px; }
+        .options label:hover { border-color: #667eea; background: #f0f2ff; }
+        .options input[type="radio"] { margin-right: 8px; width: 18px; height: 18px; accent-color: #667eea; }
+        .options label.selected { border-color: #667eea; background: #f0f2ff; }
+
+        .veto-section { background: #ffe6e6; border: 2px solid #ff6b6b; border-radius: 12px; padding: 20px; margin: 20px; }
+        .veto-section h3 { color: #d63031; font-size: 18px; margin-bottom: 15px; }
+        .veto-item { background: white; border-radius: 10px; padding: 15px; margin-bottom: 15px; border-left: 4px solid #ff6b6b; }
+        .veto-item h4 { color: #d63031; font-size: 16px; margin-bottom: 10px; }
+        .veto-item .veto-options label { display: block; padding: 10px; margin-bottom: 6px; background: white; border: 2px solid #e0e0e0; border-radius: 8px; cursor: pointer; font-size: 14px; }
+        .veto-item .veto-options label.veto-danger { border-color: #ff6b6b; background: #fff0f0; }
+        .veto-item .veto-options label.veto-safe { border-color: #00b894; background: #f0fff4; }
+
+        #veto-result { display: none; margin-top: 20px; padding: 15px; border-radius: 10px; text-align: center; font-weight: bold; }
+
+        .btn { display: block; width: 90%; margin: 20px auto; padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; transition: transform 0.3s; }
+        .btn:hover { transform: scale(1.02); }
+        .btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+        .result-box { padding: 30px 20px; text-align: center; display: none; }
+        .result-box.show { display: block; }
+        .result-icon { font-size: 60px; margin-bottom: 15px; }
+        .result-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+        .result-desc { font-size: 14px; line-height: 1.8; color: #666; text-align: left; margin-top: 20px; }
+        .result-level { display: inline-block; padding: 8px 20px; border-radius: 20px; font-size: 16px; font-weight: bold; margin: 10px 0; }
+        .level-a { background: #e3f2fd; color: #1976d2; }
+        .level-b { background: #e8f5e9; color: #388e3c; }
+        .level-c { background: #fff3e0; color: #f57c00; }
+        .level-d { background: #fce4ec; color: #c2185b; }
+
+        .progress-bar { width: 100%; height: 6px; background: #e0e0e0; border-radius: 3px; margin: 20px 0; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 3px; transition: width 0.5s; }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .header h1 { font-size: 20px; }
+            .question-text { font-size: 14px; }
+            .options label { font-size: 13px; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🪂 你适合什么伞？</h1>
+            <p>50题专业版 · 全面飞行能力评估</p>
+        </div>
+
+        <div class="warning-box">
+            <h3>⚠️ 重要提醒</h3>
+            <p>本评估设有<span class="highlight">6个一票否决项</span>。任何一项不满足，<span class="highlight">绝对不能升级</span>。</p>
+            <p style="margin-top: 10px;">测试共50题，涵盖EN认证、飞行技能、气象知识、装备管理、心理素质、应急处置6大维度。请诚实作答——高估自己是拿命开玩笑。</p>
+        </div>
+
+        <div class="veto-section">
+            <h3>🚨 第一部分：一票否决项</h3>
+            <p style="font-size: 14px; color: #666; margin-bottom: 15px;">以下6项如有任何不满足，请停止测试，不要升级。</p>
+
+            <div class="veto-item">
+                <h4>否决项1：SIV安全飞行课程</h4>
+                <div class="veto-options">
+                    <label><input type="radio" name="veto1" value="danger"> 想上DHV 2+但没做过完整SIV</label>
+                    <label><input type="radio" name="veto1" value="danger"> 做过SIV但超过3年没复训</label>
+                    <label><input type="radio" name="veto1" value="safe"> 已完成对应级别的SIV且未超3年</label>
+                </div>
+            </div>
+
+            <div class="veto-item">
+                <h4>否决项2：失速类动作掌握</h4>
+                <div class="veto-options">
+                    <label><input type="radio" name="veto2" value="danger"> 想上DHV 2但不会前缘塌陷恢复/全失速恢复</label>
+                    <label><input type="radio" name="veto2" value="danger"> 想上DHV 3但不会不对称塌陷恢复/直升机恢复</label>
+                    <label><input type="radio" name="veto2" value="safe"> 已掌握对应级别要求的动作</label>
+                </div>
+            </div>
+
+            <div class="veto-item">
+                <h4>否决项3：紧急情况实战经验</h4>
+                <div class="veto-options">
+                    <label><input type="radio" name="veto3" value="danger"> 想上DHV 2+但从没主动处理过任何险情</label>
+                    <label><input type="radio" name="veto3" value="danger"> 只飞过"风平浪静"，从没遇到过状况</label>
+                    <label><input type="radio" name="veto3" value="safe"> 有主动处理真实险情的经历</label>
+                </div>
+            </div>
+
+            <div class="veto-item">
+                <h4>否决项4：安全意识与决策</h4>
+                <div class="veto-options">
+                    <label><input type="radio" name="veto4" value="danger"> "来都来了肯定飞" / "别人飞我不飞显得怂"</label>
+                    <label><input type="radio" name="veto4" value="danger"> 从来没有主动放弃过起飞</label>
+                    <label><input type="radio" name="veto4" value="safe"> 能独立判断，不为面子冒险</label>
+                </div>
+            </div>
+
+            <div class="veto-item">
+                <h4>否决项5：自我状态评估</h4>
+                <div class="veto-options">
+                    <label><input type="radio" name="veto5" value="danger"> 不清楚自己什么状态不该飞</label>
+                    <label><input type="radio" name="veto5" value="danger"> 觉得"心情不好不影响飞行"</label>
+                    <label><input type="radio" name="veto5" value="safe"> 清楚自己的状态信号，能果断停飞</label>
+                </div>
+            </div>
+
+            <div class="veto-item">
+                <h4>否决项6：升级动机审查</h4>
+                <div class="veto-options">
+                    <label><input type="radio" name="veto6" value="danger"> "别人都有" / "太无聊想更刺激" / "朋友圈需要"</label>
+                    <label><input type="radio" name="veto6" value="danger"> 没有明确的"需要XX性能完成XX目标"</label>
+                    <label><input type="radio" name="veto6" value="safe"> 升级动机纯粹，目标明确</label>
+                </div>
+            </div>
+
+            <div id="veto-result"></div>
+        </div>
+
+        <div id="quiz-section" style="display: none;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress" style="width: 0%"></div>
+            </div>
+
+            <!-- Q1-Q10: EN认证深入理解 -->
+            <div class="section">
+                <div class="section-title"><div class="icon">📐</div>第二部分：EN认证深入理解（Q1-Q10）</div>
+
+                <div class="question">
+                    <div class="question-text">1. EN认证中的"被动安全"指的是什么？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q1" value="A"> A. 伞价格便宜</label>
+                        <label><input type="radio" name="q1" value="B"> B. 伞在不需要飞行员干预时自动恢复稳定的能力</label>
+                        <label><input type="radio" name="q1" value="C"> C. 伞颜色鲜艳</label>
+                        <label><input type="radio" name="q1" value="D"> D. 伞有保险</label>
+                        <label><input type="radio" name="q1" value="E"> E. 伞材料结实</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">2. EN-A和EN-C伞在前缘塌陷测试中的主要区别？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q2" value="A"> A. EN-A不会塌陷</label>
+                        <label><input type="radio" name="q2" value="B"> B. EN-A自动恢复，EN-C需主动干预</label>
+                        <label><input type="radio" name="q2" value="C"> C. EN-A完全失效</label>
+                        <label><input type="radio" name="q2" value="D"> D. 没有区别</label>
+                        <label><input type="radio" name="q2" value="E"> E. EN-A需抛副伞</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">3. 展弦比越高的伞意味着什么？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q3" value="A"> A. 更便宜</label>
+                        <label><input type="radio" name="q3" value="B"> B. 滑翔比更高，但对塌陷更敏感</label>
+                        <label><input type="radio" name="q3" value="C"> C. 更重更耐用</label>
+                        <label><input type="radio" name="q3" value="D"> D. 更容易起伞</label>
+                        <label><input type="radio" name="q3" value="E"> E. 没有影响</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">4. EN认证中的"螺旋测试"主要测试什么？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q4" value="A"> A. 特技能力</label>
+                        <label><input type="radio" name="q4" value="B"> B. 进入螺旋后能否安全改出</label>
+                        <label><input type="radio" name="q4" value="C"> C. 速度快不快</label>
+                        <label><input type="radio" name="q4" value="D"> D. 颜色好不好看</label>
+                        <label><input type="radio" name="q4" value="E"> E. 承重多大</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">5. 为什么EN-D不适合没有特技训练的人？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q5" value="A"> A. 太贵</label>
+                        <label><input type="radio" name="q5" value="B"> B. 易进入不可恢复状态，需快速应急反应</label>
+                        <label><input type="radio" name="q5" value="C"> C. 太重背不动</label>
+                        <label><input type="radio" name="q5" value="D"> D. 只有竞赛选手买得起</label>
+                        <label><input type="radio" name="q5" value="E"> E. 不能普通飞行</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">6. 翼载荷对伞有什么影响？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q6" value="A"> A. 越高越安全</label>
+                        <label><input type="radio" name="q6" value="B"> B. 越高越快越灵敏，但易塌陷恢复更难</label>
+                        <label><input type="radio" name="q6" value="C"> C. 不影响飞行</label>
+                        <label><input type="radio" name="q6" value="D"> D. 越高越稳定</label>
+                        <label><input type="radio" name="q6" value="E"> E. 只影响起飞</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">7. EN、LTF、DHV认证有什么区别？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q7" value="A"> A. 没有区别</label>
+                        <label><input type="radio" name="q7" value="B"> B. EN是欧洲标准，LTF/DHV是德国执行机构</label>
+                        <label><input type="radio" name="q7" value="C"> C. EN是美国，LTF/DHV是欧洲</label>
+                        <label><input type="radio" name="q7" value="D"> D. EN是旧标准</label>
+                        <label><input type="radio" name="q7" value="E"> E. EN只认证伞，LTF/DHV只认证人</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">8. EN-B伞是否所有飞行员都能安全使用？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q8" value="A"> A. 是，EN-B就是安全的</label>
+                        <label><input type="radio" name="q8" value="B"> B. 不一定，标准条件下安全，实际可能超出范围</label>
+                        <label><input type="radio" name="q8" value="C"> C. 只能教练用</label>
+                        <label><input type="radio" name="q8" value="D"> D. 是儿童用的</label>
+                        <label><input type="radio" name="q8" value="E"> E. 不需要SIV</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">9. "加速系统"（Speed Bar）在EN各级别伞上的作用？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q9" value="A"> A. 只是装饰</label>
+                        <label><input type="radio" name="q9" value="B"> B. 压加速棒增加速度，但EN-A效果有限，EN-D效果显著</label>
+                        <label><input type="radio" name="q9" value="C"> C. 增加高度</label>
+                        <label><input type="radio" name="q9" value="D"> D. 让伞更稳定</label>
+                        <label><input type="radio" name="q9" value="E"> E. 减少下沉率</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">10. "大耳朵"（Big Ears）技术在各EN级别伞上的应用？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q10" value="A"> A. 所有伞都不能用</label>
+                        <label><input type="radio" name="q10" value="B"> B. EN-A最容易操作且安全，EN-D需谨慎使用</label>
+                        <label><input type="radio" name="q10" value="C"> C. 只有特技伞能用</label>
+                        <label><input type="radio" name="q10" value="D"> D. 会增加高度</label>
+                        <label><input type="radio" name="q10" value="E"> E. 会损坏伞</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Q11-Q20: 飞行风格与技能偏好 -->
+            <div class="section">
+                <div class="section-title"><div class="icon">✈️</div>第三部分：飞行风格与技能偏好（Q11-Q20）</div>
+
+                <div class="question">
+                    <div class="question-text">11. 你最向往的飞行体验？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q11" value="A"> A. 安全平稳看风景 → 休闲伞</label>
+                        <label><input type="radio" name="q11" value="B"> B. 飞得远探索新地方 → 越野伞</label>
+                        <label><input type="radio" name="q11" value="C"> C. 速度快贴地俯冲 → 速降伞</label>
+                        <label><input type="radio" name="q11" value="D"> D. 空中翻滚螺旋筋斗 → 特技伞</label>
+                        <label><input type="radio" name="q11" value="E"> E. 背着伞徒步登山飞回山谷 → 超轻伞</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">12. 你对速降飞行（Speed flying）的了解？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q12" value="A"> A. 没听说过</label>
+                        <label><input type="radio" name="q12" value="B"> B. 知道是滑雪+滑翔，速度很快</label>
+                        <label><input type="radio" name="q12" value="C"> C. 了解风险：贴地飞行、反应时间极短</label>
+                        <label><input type="radio" name="q12" value="D"> D. 知道需专门速降伞，面积小速度快不能盘升</label>
+                        <label><input type="radio" name="q12" value="E"> E. 有实际经验或接受过速降训练</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">13. 你对特技飞行（Acro）的了解？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q13" value="A"> A. 没听说过</label>
+                        <label><input type="radio" name="q13" value="B"> B. 看过视频很刺激想试试</label>
+                        <label><input type="radio" name="q13" value="C"> C. 了解需专门特技伞、SIV+特技训练、水面保护</label>
+                        <label><input type="radio" name="q13" value="D"> D. 知道各特技动作（螺旋、筋斗、直升机）难度等级</label>
+                        <label><input type="radio" name="q13" value="E"> E. 已完成SIV，正在或已完成特技训练</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">14. 你对超轻伞（Hike & Fly）的了解？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q14" value="A"> A. 没听说过</label>
+                        <label><input type="radio" name="q14" value="B"> B. 知道是轻量化伞方便爬山</label>
+                        <label><input type="radio" name="q14" value="C"> C. 了解为减重牺牲部分耐用性，适合高山有限空间</label>
+                        <label><input type="radio" name="q14" value="D"> D. 知道多为EN-B级别，材料轻薄需小心维护</label>
+                        <label><input type="radio" name="q14" value="E"> E. 有Hike&Fly实际经验</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">15. 你对双人伞（Tandem）的了解？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q15" value="A"> A. 没听说过</label>
+                        <label><input type="radio" name="q15" value="B"> B. 知道是带人飞</label>
+                        <label><input type="radio" name="q15" value="C"> C. 了解需双人教练证、商业保险、特殊伞翼</label>
+                        <label><input type="radio" name="q15" value="D"> D. 知道双人伞面积大承重高，起降技术要求不同</label>
+                        <label><input type="radio" name="q15" value="E"> E. 有双人飞行经验或教练资质</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">16. 你对动力伞（Paramotor）的了解？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q16" value="A"> A. 没听说过</label>
+                        <label><input type="radio" name="q16" value="B"> B. 知道是背发动机平地起飞</label>
+                        <label><input type="radio" name="q16" value="C"> C. 了解需专门驾照、发动机维护、燃油管理、噪音法规</label>
+                        <label><input type="radio" name="q16" value="D"> D. 知道伞翼抗油腐蚀、低速性能好，与普通伞不同</label>
+                        <label><input type="radio" name="q16" value="E"> E. 有动力伞经验或正在接受培训</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">17. 你目前最想提升的飞行技能？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q17" value="A"> A. 稳定起降安全享受 → 基础训练</label>
+                        <label><input type="radio" name="q17" value="B"> B. XC越野飞得更远 → XC课程+越野伞</label>
+                        <label><input type="radio" name="q17" value="C"> C. 热气流盘升飞得更久 → SIV+热气流</label>
+                        <label><input type="radio" name="q17" value="D"> D. 速降体验速度 → 速降专项</label>
+                        <label><input type="radio" name="q17" value="E"> E. 特技挑战极限 → SIV+特技学校</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">18. 如果一把高级别伞和一把低级别伞价格相同，你怎么选？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q18" value="A"> A. 选高级别，性能更好</label>
+                        <label><input type="radio" name="q18" value="B"> B. 选适合自己级别的</label>
+                        <label><input type="radio" name="q18" value="C"> C. 咨询教练根据技术和目标选择</label>
+                        <label><input type="radio" name="q18" value="D"> D. 选低级别安全第一</label>
+                        <label><input type="radio" name="q18" value="E"> E. 选高级别相信自己能力</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">19. 你的SIV完成度？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q19" value="A"> A. 没参加过</label>
+                        <label><input type="radio" name="q19" value="B"> B. 基础SIV（1-2天）</label>
+                        <label><input type="radio" name="q19" value="C"> C. 完整SIV（3-5天）</label>
+                        <label><input type="radio" name="q19" value="D"> D. SIV+定期复训</label>
+                        <label><input type="radio" name="q19" value="E"> E. SIV+特技训练+复训</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">20. 你的累计飞行时长和频率？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q20" value="A"> A. <50小时，很少飞</label>
+                        <label><input type="radio" name="q20" value="B"> B. 50-200小时，偶尔飞</label>
+                        <label><input type="radio" name="q20" value="C"> C. 200-500小时，经常飞</label>
+                        <label><input type="radio" name="q20" value="D"> D. 500-1000小时，频繁飞</label>
+                        <label><input type="radio" name="q20" value="E"> E. 1000+小时，职业或几乎天天飞</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Q21-Q30: 飞行技能深度评估 -->
+            <div class="section">
+                <div class="section-title"><div class="icon">🎓</div>第四部分：飞行技能深度评估（Q21-Q30）</div>
+
+                <div class="question">
+                    <div class="question-text">21. 你的起伞和控伞能力？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q21" value="A"> A. 需教练辅助，起伞不稳定</label>
+                        <label><input type="radio" name="q21" value="B"> B. 能独立正起伞，偶尔有问题</label>
+                        <label><input type="radio" name="q21" value="C"> C. 能独立正反起伞，控伞稳定</label>
+                        <label><input type="radio" name="q21" value="D"> D. 各种风向稳定起伞，精准控伞</label>
+                        <label><input type="radio" name="q21" value="E"> E. 极限条件精准控伞，处理突发状况</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">22. 你的热气流盘升技术？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q22" value="A"> A. 不会找热气流</label>
+                        <label><input type="radio" name="q22" value="B"> B. 偶尔找到但经常掉高</label>
+                        <label><input type="radio" name="q22" value="C"> C. 能稳定盘升不掉高</label>
+                        <label><input type="radio" name="q22" value="D"> D. 快速中心定位高效盘升</label>
+                        <label><input type="radio" name="q22" value="E"> E. 弱热气流也能盘升</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">23. 你的降落技术？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q23" value="A"> A. 只能顺风降，需大场地</label>
+                        <label><input type="radio" name="q23" value="B"> B. 能侧风降，场地选择有限</label>
+                        <label><input type="radio" name="q23" value="C"> C. 各种风向安全降，包括小场地</label>
+                        <label><input type="radio" name="q23" value="D"> D. 能精准定点降落</label>
+                        <label><input type="radio" name="q23" value="E"> E. 狭小复杂场地精准降落</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">24. 你对"主动飞行"（Active Piloting）的理解？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q24" value="A"> A. 没听说过</label>
+                        <label><input type="radio" name="q24" value="B"> B. 知道要一直操控伞，不能松手</label>
+                        <label><input type="radio" name="q24" value="C"> C. 了解通过重心转移和刹车预判气流，主动稳定伞翼</label>
+                        <label><input type="radio" name="q24" value="D"> D. 能在乱流中通过主动飞行保持伞翼稳定</label>
+                        <label><input type="radio" name="q24" value="E"> E. 主动飞行已成为下意识习惯，全时段感知伞翼状态</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">25. 你的越野飞行（XC）经验？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q25" value="A"> A. 无XC经验，只飞训练场</label>
+                        <label><input type="radio" name="q25" value="B"> B. 尝试过几次，最远5-15km</label>
+                        <label><input type="radio" name="q25" value="C"> C. 规律XC，常规15-50km</label>
+                        <label><input type="radio" name="q25" value="D"> D. 经常长距离XC，50-100km</label>
+                        <label><input type="radio" name="q25" value="E"> E. 竞赛级XC，100km+或参赛</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">26. 你的飞行场地多样性？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q26" value="A"> A. 只飞过1个训练场</label>
+                        <label><input type="radio" name="q26" value="B"> B. 飞过2-3个类似场地</label>
+                        <label><input type="radio" name="q26" value="C"> C. 飞过多种地形（山脊、平原、海岸）</label>
+                        <label><input type="radio" name="q26" value="D"> D. 飞过5个以上不同场地，熟悉各地特点</label>
+                        <label><input type="radio" name="q26" value="E"> E. 飞过10个以上国内外场地，极端条件也有经验</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">27. 热气流（Thermal）是如何形成的？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q27" value="A"> A. 风把空气吹热形成的</label>
+                        <label><input type="radio" name="q27" value="B"> B. 地面被太阳加热后，上方空气受热膨胀、密度降低而上升形成的</label>
+                        <label><input type="radio" name="q27" value="C"> C. 大气压力突然变化产生的</label>
+                        <label><input type="radio" name="q27" value="D"> D. 只有夏天才会形成</label>
+                        <label><input type="radio" name="q27" value="E"> E. 是神话，不是真的</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">28. 热气流的典型形成时间和生命周期规律？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q28" value="A"> A. 全天都有，没有规律</label>
+                        <label><input type="radio" name="q28" value="B"> B. 通常上午10点后开始形成，中午12-15点最强，傍晚减弱消散</label>
+                        <label><input type="radio" name="q28" value="C"> C. 只在凌晨形成</label>
+                        <label><input type="radio" name="q28" value="D"> D. 只在冬天形成</label>
+                        <label><input type="radio" name="q28" value="E"> E. 随机形成，无法预测</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">29. 什么样的地形最容易产生强烈热气流？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q29" value="A"> A. 水面和雪地</label>
+                        <label><input type="radio" name="q29" value="B"> B. 深色岩石、裸露土地、城市建筑、朝南山坡</label>
+                        <label><input type="radio" name="q29" value="C"> C. 森林和草地</label>
+                        <label><input type="radio" name="q29" value="D"> D. 阴面的山谷</label>
+                        <label><input type="radio" name="q29" value="E"> E. 所有地形都一样</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">30. 热气流的风险有哪些？如何识别危险热气流？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q30" value="A"> A. 热气流没有风险，越强烈越好</label>
+                        <label><input type="radio" name="q30" value="B"> B. 知道热气流会带来颠簸，但不会判断哪个危险</label>
+                        <label><input type="radio" name="q30" value="C"> C. 了解过度发展的积云会带来强下沉、雨水和乱流</label>
+                        <label><input type="radio" name="q30" value="D"> D. 能识别"蓝色热气流"和云下危险区，主动避开</label>
+                        <label><input type="radio" name="q30" value="E"> E. 能在强热气流中安全飞行，知道何时必须远离</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Q31-Q40: 热气流与气象专业知识 -->
+            <div class="section">
+                <div class="section-title"><div class="icon">☁️</div>第五部分：热气流与气象专业知识（Q31-Q40）</div>
+
+                <div class="question">
+                    <div class="question-text">31. 什么是"窝风区"（Rotor/背风区）？如何判断和规避？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q31" value="A"> A. 没听说过</label>
+                        <label><input type="radio" name="q31" value="B"> B. 知道是山后面的乱流区</label>
+                        <label><input type="radio" name="q31" value="C"> C. 了解窝风区是山体背风侧的旋转下沉气流，距离可达山体高度的5-10倍</label>
+                        <label><input type="radio" name="q31" value="D"> D. 能根据风向和山体形状判断窝风区范围，规划避开路线</label>
+                        <label><input type="radio" name="q31" value="E"> E. 能在复杂山地地形中识别窝风区边界，利用安全区过渡</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">32. 你如何判断当天的气象条件是否适合飞XC越野？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q32" value="A"> A. 只看天气预报有没有雨</label>
+                        <label><input type="radio" name="q32" value="B"> B. 看风速是不是很小</label>
+                        <label><input type="radio" name="q32" value="C"> C. 综合评估：云底高度、热力指数、风速风向、湿度、锋面位置</label>
+                        <label><input type="radio" name="q32" value="D"> D. 会使用Skew-T图分析大气稳定度和对流潜能</label>
+                        <label><input type="radio" name="q32" value="E"> E. 能结合多个气象模型交叉验证，准确判断飞行窗口</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">33. 你会查询哪些气象预报来辅助飞行决策？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q33" value="A"> A. 只看手机自带天气预报</label>
+                        <label><input type="radio" name="q33" value="B"> B. 看Windy或Meteoblue的基本风速温度</label>
+                        <label><input type="radio" name="q33" value="C"> C. 使用专业滑翔伞气象工具，查看云底高度、对流潜能、热力图</label>
+                        <label><input type="radio" name="q33" value="D"> D. 会读取Skew-T图，理解层结曲线</label>
+                        <label><input type="radio" name="q33" value="E"> E. 综合多个模型+现场观察实时修正判断</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">34. 如何判断气象发展趋势，避免飞行中被天气"困住"？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q34" value="A"> A. 飞上去再看，不行就降落</label>
+                        <label><input type="radio" name="q34" value="B"> B. 看天气预报说几点下雨</label>
+                        <label><input type="radio" name="q34" value="C"> C. 观察云的生成速度、云底高度变化、风力增强趋势</label>
+                        <label><input type="radio" name="q34" value="D"> D. 能根据积云过发展迹象，提前规划撤离路线</label>
+                        <label><input type="radio" name="q34" value="E"> E. 有完整应急预案：备降场清单、通讯计划、地面接应</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">35. 不同的气象条件对伞翼选择有什么影响？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q35" value="A"> A. 气象不影响伞的选择</label>
+                        <label><input type="radio" name="q35" value="B"> B. 风大的时候选小一点的伞</label>
+                        <label><input type="radio" name="q35" value="C"> C. 了解：强风天选翼载荷稍高的伞更稳定；弱热气流天选下沉率小的伞</label>
+                        <label><input type="radio" name="q35" value="D"> D. 能根据当天预报调整翼载荷来优化伞的性能</label>
+                        <label><input type="radio" name="q35" value="E"> E. 深入理解不同EN级别伞在强乱流中的表现差异</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">36. 你飞行前会做哪些气象方面的准备工作？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q36" value="A"> A. 不看气象，到了场地再说</label>
+                        <label><input type="radio" name="q36" value="B"> B. 看天气预报有没有雨</label>
+                        <label><input type="radio" name="q36" value="C"> C. 查询多个气象源，确认风速、云底、热力条件</label>
+                        <label><input type="radio" name="q36" value="D"> D. 制作飞行计划：起飞时间、预期路线、备降场、撤离时机</label>
+                        <label><input type="radio" name="q36" value="E"> E. 完整流程：昨晚查预报→早上验证→起飞前观察→飞行中持续评估</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">37. 你的伞具维护习惯？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q37" value="A"> A. 从不检查，飞就完了</label>
+                        <label><input type="radio" name="q37" value="B"> B. 偶尔看看有没有明显破损</label>
+                        <label><input type="radio" name="q37" value="C"> C. 定期自检线组、伞衣、气室</label>
+                        <label><input type="radio" name="q37" value="D"> D. 按厂商建议周期送专业机构检查</label>
+                        <label><input type="radio" name="q37" value="E"> E. 有完整的维护日志，定期更换易损件</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">38. 你对备份伞（副伞/Reserve）的了解？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q38" value="A"> A. 没配备份伞</label>
+                        <label><input type="radio" name="q38" value="B"> B. 有但不知道什么情况下该抛</label>
+                        <label><input type="radio" name="q38" value="C"> C. 知道主伞不可控时抛，定期送检</label>
+                        <label><input type="radio" name="q38" value="D"> D. 了解不同抛伞时机，有抛伞练习经验</label>
+                        <label><input type="radio" name="q38" value="E"> E. 定期检查+送检+练习抛伞，有实际使用经验</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">39. 你对伞翼"年检"（Annual Check）的态度？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q39" value="A"> A. 不需要年检，看起来没问题就行</label>
+                        <label><input type="radio" name="q39" value="B"> B. 听说过但觉得没必要</label>
+                        <label><input type="radio" name="q39" value="C"> C. 知道重要，偶尔送检</label>
+                        <label><input type="radio" name="q39" value="D"> D. 每年按时送专业机构年检</label>
+                        <label><input type="radio" name="q39" value="E"> E. 不仅年检，飞行前每次都自检</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">40. 你对滑翔伞材料老化的了解？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q40" value="A"> A. 不知道材料会老化</label>
+                        <label><input type="radio" name="q40" value="B"> B. 知道紫外线会让材料变脆</label>
+                        <label><input type="radio" name="q40" value="C"> C. 了解UV、湿度、折叠方式对材料寿命的影响</label>
+                        <label><input type="radio" name="q40" value="D"> D. 知道不同材料（Porcher、Skytex、Dyneema）的寿命差异</label>
+                        <label><input type="radio" name="q40" value="E"> E. 能根据使用时间和条件判断伞是否需要更换</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Q41-Q50: 心理素质与应急处置 -->
+            <div class="section">
+                <div class="section-title"><div class="icon">🛡️</div>第六部分：心理素质与应急处置（Q41-Q50）</div>
+
+                <div class="question">
+                    <div class="question-text">41. 你如何看待"今天不飞"这个决定？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q41" value="A"> A. 失败，浪费时间</label>
+                        <label><input type="radio" name="q41" value="B"> B. 有点遗憾但能理解</label>
+                        <label><input type="radio" name="q41" value="C"> C. 明智决定，安全比飞行重要</label>
+                        <label><input type="radio" name="q41" value="D"> D. 经常做这种决定，我很谨慎</label>
+                        <label><input type="radio" name="q41" value="E"> E. 这是成熟飞行员最重要的能力之一</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">42. 当你看到其他飞行员飞得比你好或伞级别更高，你会？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q42" value="A"> A. 羡慕，想尽快追上</label>
+                        <label><input type="radio" name="q42" value="B"> B. 有点压力但按自己节奏</label>
+                        <label><input type="radio" name="q42" value="C"> C. 向他们学习，但不盲目比较</label>
+                        <label><input type="radio" name="q42" value="D"> D. 专注自己的进步路径</label>
+                        <label><input type="radio" name="q42" value="E"> E. 每个人的路径不同，安全和快乐才是目标</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">43. 你是否曾经因为"面子"或"同伴压力"做过超出能力范围的飞行？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q43" value="A"> A. 经常，不想被看不起</label>
+                        <label><input type="radio" name="q43" value="B"> B. 偶尔，事后后悔</label>
+                        <label><input type="radio" name="q43" value="C"> C. 很少有，但能理解那种感觉</label>
+                        <label><input type="radio" name="q43" value="D"> D. 从不，安全是自己的事</label>
+                        <label><input type="radio" name="q43" value="E"> E. 能主动抵制同伴压力，甚至劝别人不要冒险</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">44. 你认为滑翔伞飞行中最危险的因素是什么？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q44" value="A"> A. 伞的质量问题</label>
+                        <label><input type="radio" name="q44" value="B"> B. 天气不好</label>
+                        <label><input type="radio" name="q44" value="C"> C. 飞行员自己的判断和决策失误</label>
+                        <label><input type="radio" name="q44" value="D"> D. 运气不好</label>
+                        <label><input type="radio" name="q44" value="E"> E. 装备故障</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">45. 飞行中遇到"前缘塌陷"（Front Collapse），正确的处置步骤是什么？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q45" value="A"> A. 立即抛副伞</label>
+                        <label><input type="radio" name="q45" value="B"> B. 双手同时大力拉刹车，试图强行打开</label>
+                        <label><input type="radio" name="q45" value="C"> C. 保持冷静，松刹车让伞自行重新充气；如未恢复，轻微踩加速帮助充气</label>
+                        <label><input type="radio" name="q45" value="D"> D. 拼命左右摇晃身体试图甩开塌陷</label>
+                        <label><input type="radio" name="q45" value="E"> E. 立即改出方向，全速飞离该区域</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">46. 伞翼进入"深螺旋"（Deep Spiral）无法改出，你应该？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q46" value="A"> A. 继续尝试重心转移和松刹车</label>
+                        <label><input type="radio" name="q46" value="B"> B. 立即抛副伞，不要犹豫</label>
+                        <label><input type="radio" name="q46" value="C"> C. 加大螺旋速度，用离心力甩出去</label>
+                        <label><input type="radio" name="q46" value="D"> D. 双手同时拉死刹车试图减速</label>
+                        <label><input type="radio" name="q46" value="E"> E. 闭上眼睛等待自然停止</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">47. 什么情况下应该抛副伞（Reserve）？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q47" value="A"> A. 只要感到紧张就抛</label>
+                        <label><input type="radio" name="q47" value="B"> B. 主伞出现小面积塌陷时就抛</label>
+                        <label><input type="radio" name="q47" value="C"> C. 主伞完全失控、无法改出的深螺旋、严重线组缠绕时</label>
+                        <label><input type="radio" name="q47" value="D"> D. 降落前抛副伞练习</label>
+                        <label><input type="radio" name="q47" value="E"> E. 只有在教练指示时才抛</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">48. 常见的"过度反应"（Overreaction）错误有哪些？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q48" value="A"> A. 遇到小塌陷时猛拉刹车或急转向</label>
+                        <label><input type="radio" name="q48" value="B"> B. 感觉到下沉气流时恐慌性加速远离</label>
+                        <label><input type="radio" name="q48" value="C"> C. 遇到阵风时过度修正导致摆荡</label>
+                        <label><input type="radio" name="q48" value="D"> D. 以上都是</label>
+                        <label><input type="radio" name="q48" value="E"> E. 过度反应不是大问题</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">49. 以下哪些是常见的飞行条件判断错误？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q49" value="A"> A. "别人能飞我也能飞"——忽视个人技术差异</label>
+                        <label><input type="radio" name="q49" value="B"> B. "风不大就能飞"——忽视阵风、乱流和风向</label>
+                        <label><input type="radio" name="q49" value="C"> C. "好久没飞了今天必须飞"——忽视当天实际条件</label>
+                        <label><input type="radio" name="q49" value="D"> D. 以上都是</label>
+                        <label><input type="radio" name="q49" value="E"> E. 这些都不是错误</label>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-text">50. 以下哪些是常见的装备使用错误？</div>
+                    <div class="options">
+                        <label><input type="radio" name="q50" value="A"> A. 起飞前不检查伞衣、线组、锁扣是否完好</label>
+                        <label><input type="radio" name="q50" value="B"> B. 使用超出使用寿命的伞翼（"看起来还能飞"）</label>
+                        <label><input type="radio" name="q50" value="C"> C. 备份伞过期未检，或安装在不易取用的位置</label>
+                        <label><input type="radio" name="q50" value="D"> D. 以上都是</label>
+                        <label><input type="radio" name="q50" value="E"> E. 这些都不是错误</label>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn" onclick="calculateResult()">查看测试结果</button>
+        </div>
+
+        <div class="result-box" id="result-box">
+            <div class="result-icon" id="result-icon">🪂</div>
+            <div class="result-level" id="result-level"></div>
+            <div class="result-title" id="result-title"></div>
+            <div class="result-desc" id="result-desc"></div>
+            <button class="btn" onclick="location.reload()">重新测试</button>
+        </div>
+    </div>
+
+    <script>
+        let vetoPassed = false;
+
+        function checkVeto() {
+            const vetoGroups = ['veto1', 'veto2', 'veto3', 'veto4', 'veto5', 'veto6'];
+            let allAnswered = true;
+            let hasDanger = false;
+
+            for (let g of vetoGroups) {
+                const selected = document.querySelector(`input[name="${g}"]:checked`);
+                if (!selected) { allAnswered = false; break; }
+                if (selected.value === 'danger') hasDanger = true;
+            }
+
+            const resultDiv = document.getElementById('veto-result');
+            if (!allAnswered) { resultDiv.style.display = 'none'; return; }
+
+            if (hasDanger) {
+                resultDiv.style.display = 'block';
+                resultDiv.style.background = '#ff6b6b';
+                resultDiv.style.color = 'white';
+                resultDiv.innerHTML = '❌ 一票否决项未通过<br><br>您选择了危险选项，说明目前不适合升级。<br>请先补齐短板（SIV课程、恢复动作训练、安全意识培养），半年后再评估。<br><br>安全比面子重要一万倍。';
+                vetoPassed = false;
+                document.getElementById('quiz-section').style.display = 'none';
+            } else {
+                resultDiv.style.display = 'block';
+                resultDiv.style.background = '#00b894';
+                resultDiv.style.color = 'white';
+                resultDiv.innerHTML = '✅ 一票否决项全部通过<br><br>请继续完成下方的50题评分测试。';
+                vetoPassed = true;
+                document.getElementById('quiz-section').style.display = 'block';
+                resultDiv.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        document.querySelectorAll('.veto-options input').forEach(input => {
+            input.addEventListener('change', function() {
+                const labels = this.closest('.veto-options').querySelectorAll('label');
+                labels.forEach(l => {
+                    l.classList.remove('veto-danger', 'veto-safe');
+                    const radio = l.querySelector('input');
+                    if (radio.checked) l.classList.add(radio.value === 'danger' ? 'veto-danger' : 'veto-safe');
+                });
+                checkVeto();
+            });
+        });
+
+        document.querySelectorAll('.options input').forEach(input => {
+            input.addEventListener('change', function() {
+                const labels = this.closest('.options').querySelectorAll('label');
+                labels.forEach(l => l.classList.remove('selected'));
+                this.closest('label').classList.add('selected');
+                updateProgress();
+            });
+        });
+
+        function updateProgress() {
+            const answered = document.querySelectorAll('.options input:checked').length;
+            const total = 50;
+            const percent = (answered / total) * 100;
+            document.getElementById('progress').style.width = percent + '%';
+        }
+
+        function calculateResult() {
+            if (!vetoPassed) {
+                alert('您未通过一票否决项，目前不适合升级。请先补齐安全短板后再评估。');
+                return;
+            }
+
+            const answers = {};
+            for (let i = 1; i <= 50; i++) {
+                const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                if (!selected) { alert(`请回答第${i}题`); return; }
+                answers[i] = selected.value;
+            }
+
+            let counts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+            for (let i = 1; i <= 50; i++) counts[answers[i]]++;
+
+            let max = 'A';
+            for (let k of ['B', 'C', 'D', 'E']) if (counts[k] >= counts[max]) max = k;
+
+            if (counts['E'] === counts['D'] && max === 'E') max = 'D';
+            if (counts['D'] === counts['C'] && max === 'D') max = 'C';
+            if (counts['C'] === counts['B'] && max === 'C') max = 'B';
+            if (counts['B'] === counts['A'] && max === 'B') max = 'A';
+
+            showResult(max);
+        }
+
+        function showResult(level) {
+            const resultBox = document.getElementById('result-box');
+            const icon = document.getElementById('result-icon');
+            const levelDiv = document.getElementById('result-level');
+            const title = document.getElementById('result-title');
+            const desc = document.getElementById('result-desc');
+
+            const results = {
+                A: { icon: '🟢', level: 'DHV 1 / EN-A（入门级）', levelClass: 'level-a', title: '推荐：入门级伞——容错率最高，伞自动救你' },
+                B: { icon: '🟡', level: 'DHV 1-2 / EN-B（休闲进阶）', levelClass: 'level-b', title: '推荐：休闲进阶伞——好玩又安全，甜点区' },
+                C: { icon: '🟠', level: 'DHV 2 / EN-C（运动级）', levelClass: 'level-c', title: '推荐：运动级伞——分水岭，自己救自己' },
+                D: { icon: '🔴', level: 'DHV 2-3 / EN-D（高性能）', levelClass: 'level-d', title: '推荐：高性能伞——零容忍，专属于少数人' },
+                E: { icon: '⚫', level: 'DHV 3 / EN-D+（竞赛/特技）', levelClass: 'level-d', title: '推荐：竞赛/特技级——极限运动，专业专属' }
+            };
+
+            const r = results[level];
+            icon.textContent = r.icon;
+            levelDiv.textContent = r.level;
+            levelDiv.className = 'result-level ' + r.levelClass;
+            title.textContent = r.title;
+            desc.innerHTML = '基于您的50题回答，系统推荐您选择<strong>' + r.level + '</strong>级别的伞翼。<br><br>详细评估报告：您已完成全部50题测试，覆盖了EN认证、飞行技能、气象知识、装备管理、心理素质、应急处置6大维度。';
+
+            resultBox.classList.add('show');
+            resultBox.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

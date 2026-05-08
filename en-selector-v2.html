@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🪂 伞翼级别选择器 v2 | 50题专业评估</title>
+    <style>
+        :root {
+            --sky-top: #667eea; --sky-mid: #764ba2; --sky-light: #f093fb;
+            --brand: #764ba2; --brand-light: #f5576c;
+            --text-dark: #1a1a2e; --text-mid: #4a4a6a; --text-light: #8a8aaa;
+            --level-a: #43a047; --level-b: #1e88e5; --level-c: #ff9800; --level-d: #e53935; --level-e: #6d1b7b;
+            --radius: 16px; --shadow: 0 8px 32px rgba(118,75,162,0.18);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; overflow-x: hidden; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; display: flex; justify-content: center; padding: 12px;
+        }
+        .app { width: 100%; max-width: 520px; position: relative; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeUp 0.4s ease; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+        
+        /* Header */
+        .header { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 24px 20px; text-align: center; }
+        .header .brand { font-size: 12px; letter-spacing: 2px; opacity: 0.85; }
+        .header .title { font-size: 20px; font-weight: 700; margin-top: 4px; }
+        .header .subtitle { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+        
+        /* Progress */
+        .progress-wrap { padding: 12px 20px; background: #f8f9ff; }
+        .progress-bar-bg { height: 6px; background: #e3e8ff; border-radius: 3px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 3px; transition: width 0.4s ease; }
+        .progress-info { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--text-light); }
+        
+        /* Content */
+        .content { padding: 20px; min-height: 300px; }
+        .section-title { font-size: 18px; font-weight: 700; color: var(--text-dark); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .section-icon { width: 36px; height: 36px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; }
+        .question-text { font-size: 16px; font-weight: 600; color: var(--text-dark); line-height: 1.6; margin-bottom: 16px; padding: 16px; background: #f8f9ff; border-radius: 12px; border-left: 4px solid #667eea; }
+        .question-num { color: #667eea; font-weight: 700; margin-right: 4px; }
+        
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 2px solid #e8e8f0; border-radius: 12px; cursor: pointer; transition: all 0.2s ease; font-size: 14px; color: var(--text-mid); line-height: 1.5; }
+        .option:hover { border-color: #667eea; background: #f0f2ff; }
+        .option.selected { border-color: #667eea; background: #f0f2ff; color: var(--text-dark); }
+        .option-letter { min-width: 28px; height: 28px; border-radius: 50%; background: #e8e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: var(--brand); flex-shrink: 0; }
+        .option.selected .option-letter { background: var(--brand); color: white; }
+        
+        /* Veto Section */
+        .veto-section { background: #fff0f0; border: 2px solid #ff6b6b; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+        .veto-title { color: #d63031; font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+        .veto-item { background: white; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+        .veto-item-title { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 8px; }
+        .veto-options .option { border-color: #e0e0e0; }
+        .veto-options .option.danger-selected { border-color: #ff6b6b; background: #fff0f0; }
+        .veto-options .option.safe-selected { border-color: #00b894; background: #f0fff4; }
+        .veto-result { margin-top: 16px; padding: 16px; border-radius: 10px; text-align: center; font-weight: 600; display: none; }
+        .veto-result.fail { background: #ff6b6b; color: white; display: block; }
+        .veto-result.pass { background: #00b894; color: white; display: block; }
+        
+        /* Buttons */
+        .nav { display: flex; justify-content: space-between; padding: 16px 20px; gap: 12px; }
+        .btn { flex: 1; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; text-align: center; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-secondary { background: #f0f0f0; color: var(--text-mid); }
+        
+        /* Result */
+        .result-page { padding: 24px 20px; }
+        .result-header { text-align: center; margin-bottom: 24px; }
+        .result-icon { font-size: 56px; margin-bottom: 8px; }
+        .result-level { display: inline-block; padding: 8px 24px; border-radius: 20px; color: white; font-size: 15px; font-weight: 700; }
+        .result-title { font-size: 20px; font-weight: 700; color: var(--text-dark); margin: 12px 0 4px; }
+        .result-subtitle { font-size: 13px; color: var(--text-light); }
+        
+        .result-section { margin: 16px 0; }
+        .result-section h3 { font-size: 15px; color: var(--text-dark); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #e8e8f0; }
+        .result-desc { font-size: 14px; color: var(--text-mid); line-height: 1.8; padding: 14px; background: #f8f9ff; border-radius: 12px; }
+        
+        .dimension-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+        .dim-item { background: #f5f5f5; padding: 12px; border-radius: 10px; text-align: center; }
+        .dim-item .name { font-size: 11px; color: var(--text-light); margin-bottom: 4px; }
+        .dim-item .score { font-size: 22px; font-weight: 700; }
+        .dim-item .score span { font-size: 12px; color: var(--text-light); }
+        
+        .grade-bar { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+        .grade-label { font-size: 12px; color: var(--text-light); width: 60px; }
+        .grade-track { flex: 1; height: 8px; background: #e8e8f0; border-radius: 4px; overflow: hidden; }
+        .grade-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+        .grade-value { font-size: 12px; color: var(--text-dark); width: 40px; text-align: right; font-weight: 600; }
+        
+        .action-box { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px; border-radius: 12px; margin: 16px 0; }
+        .action-box h4 { font-size: 14px; margin-bottom: 8px; }
+        .action-box p { font-size: 13px; line-height: 1.7; opacity: 0.9; }
+        
+        .share-btn { display: block; width: 100%; padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 16px; }
+        .restart-btn { display: block; width: 100%; padding: 14px; background: #f0f0f0; color: var(--text-mid); border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+        
+        .disclaimer { font-size: 11px; color: var(--text-light); margin-top: 20px; line-height: 1.6; text-align: center; }
+        
+        @media (max-width: 480px) {
+            body { padding: 8px; }
+            .header .title { font-size: 18px; }
+            .question-text { font-size: 15px; }
+            .option { font-size: 13px; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- ====== 欢迎页 ====== -->
+        <div class="page active" id="pageWelcome">
+            <div class="card">
+                <div class="header">
+                    <div class="brand">熊猫派对Fly</div>
+                    <div class="title">🪂 伞翼级别选择器</div>
+                    <div class="subtitle">50题专业版 · 全面飞行能力评估</div>
+                </div>
+                <div class="content">
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div style="font-size: 48px; margin-bottom: 8px;">🪂</div>
+                        <div style="font-size: 16px; color: var(--text-mid); line-height: 1.6;">
+                            说实话，买伞这件事，我见过太多人踩坑。<br><br>
+                            有人刚飞50个小时，听商家说"这把EN-C操控灵活"，脑子一热就入手。结果第一次飞，前缘塌陷差点没吓出心脏病。<br><br>
+                            伞买错了，不光是钱的问题，是真有安全隐患。
+                        </div>
+                    </div>
+                    <div style="background: #fff3cd; border: 2px solid #ffc107; border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                        <div style="font-weight: 700; color: #856404; margin-bottom: 8px;">⚠️ 本评估设有6个一票否决项</div>
+                        <div style="font-size: 13px; color: #856404; line-height: 1.6;">
+                            任何一项不满足，<strong>绝对不能升级</strong>。请诚实作答——高估自己是拿命开玩笑。
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; text-align: center;">
+                        <div><div style="font-size: 24px;">📐</div><div style="font-size: 11px; color: var(--text-light);">EN认证</div></div>
+                        <div><div style="font-size: 24px;">✈️</div><div style="font-size: 11px; color: var(--text-light);">飞行技能</div></div>
+                        <div><div style="font-size: 24px;">☁️</div><div style="font-size: 11px; color: var(--text-light);">气象知识</div></div>
+                        <div><div style="font-size: 24px;">🔧</div><div style="font-size: 11px; color: var(--text-light);">装备管理</div></div>
+                        <div><div style="font-size: 24px;">🧠</div><div style="font-size: 11px; color: var(--text-light);">心理素质</div></div>
+                        <div><div style="font-size: 24px;">🛡️</div><div style="font-size: 11px; color: var(--text-light);">应急处置</div></div>
+                    </div>
+                    <div style="font-size: 13px; color: var(--text-light); text-align: center; margin-bottom: 16px;">
+                        基于 EN 926-1 / LTF / DHV 标准编制<br>预计用时 15-20 分钟
+                    </div>
+                </div>
+                <div class="nav">
+                    <div></div>
+                    <button class="btn btn-primary" onclick="goToVeto()">开始评估</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== 一票否决项 ====== -->
+        <div class="page" id="pageVeto">
+            <div class="card">
+                <div class="progress-wrap">
+                    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%"></div></div>
+                    <div class="progress-info"><span>一票否决项</span><span>6项必答</span></div>
+                </div>
+                <div class="content">
+                    <div class="section-title"><div class="section-icon">🚨</div>安全红线检查</div>
+                    <div style="font-size: 13px; color: var(--text-light); margin-bottom: 16px;">
+                        以下6项如有任何不满足，请停止测试，不要升级。
+                    </div>
+                    
+                    <div id="veto-container"></div>
+                    
+                    <div class="veto-result" id="veto-result"></div>
+                </div>
+                <div class="nav">
+                    <button class="btn btn-secondary" onclick="goToWelcome()">返回</button>
+                    <button class="btn btn-primary" id="veto-next-btn" onclick="goToQuiz()" disabled>继续答题</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== 答题页 ====== -->
+        <div class="page" id="pageQuiz">
+            <div class="card">
+                <div class="progress-wrap">
+                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="quiz-progress" style="width: 0%"></div></div>
+                    <div class="progress-info"><span id="quiz-section-label">第一部分</span><span id="quiz-counter">1/50</span></div>
+                </div>
+                <div class="content" id="quiz-content"></div>
+                <div class="nav">
+                    <button class="btn btn-secondary" id="quiz-prev-btn" onclick="prevQuestion()">上一题</button>
+                    <button class="btn btn-primary" id="quiz-next-btn" onclick="nextQuestion()">下一题</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== 结果页 ====== -->
+        <div class="page" id="pageResult">
+            <div class="card">
+                <div class="header">
+                    <div class="brand">熊猫派对Fly</div>
+                    <div class="title">📊 评估报告</div>
+                </div>
+                <div class="result-page" id="result-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ================== 题目数据 ==================
+    const vetoQuestions = [
+        { id: 'v1', title: 'SIV安全飞行课程', options: [
+            { value: 'danger', text: '想上DHV 2+但没做过完整SIV' },
+            { value: 'danger', text: '做过SIV但超过3年没复训' },
+            { value: 'safe', text: '已完成对应级别的SIV且未超3年' }
+        ]},
+        { id: 'v2', title: '失速类动作掌握', options: [
+            { value: 'danger', text: '想上DHV 2但不会前缘塌陷恢复/全失速恢复' },
+            { value: 'danger', text: '想上DHV 3但不会不对称塌陷恢复/直升机恢复' },
+            { value: 'safe', text: '已掌握对应级别要求的动作' }
+        ]},
+        { id: 'v3', title: '紧急情况实战经验', options: [
+            { value: 'danger', text: '想上DHV 2+但从没主动处理过任何险情' },
+            { value: 'danger', text: '只飞过"风平浪静"，从没遇到过状况' },
+            { value: 'safe', text: '有主动处理真实险情的经历' }
+        ]},
+        { id: 'v4', title: '安全意识与决策', options: [
+            { value: 'danger', text: '"来都来了肯定飞" / "别人飞我不飞显得怂"' },
+            { value: 'danger', text: '从来没有主动放弃过起飞' },
+            { value: 'safe', text: '能独立判断，不为面子冒险' }
+        ]},
+        { id: 'v5', title: '自我状态评估', options: [
+            { value: 'danger', text: '不清楚自己什么状态不该飞' },
+            { value: 'danger', text: '觉得"心情不好不影响飞行"' },
+            { value: 'safe', text: '清楚自己的状态信号，能果断停飞' }
+        ]},
+        { id: 'v6', title: '升级动机审查', options: [
+            { value: 'danger', text: '"别人都有" / "太无聊想更刺激" / "朋友圈需要"' },
+            { value: 'danger', text: '没有明确的"需要XX性能完成XX目标"' },
+            { value: 'safe', text: '升级动机纯粹，目标明确' }
+        ]}
+    ];
+
+    // 50题：每题分值 A=1, B=2, C=3, D=4, E=5
+    const quizSections = [
+        {
+            name: 'EN认证深入理解',
+            icon: '📐',
+            questions: [
+                { q: 'EN认证中的"被动安全"指的是什么？', options: ['伞价格便宜','伞在不需要飞行员干预时自动恢复稳定的能力','伞颜色鲜艳','伞有保险','伞材料结实'] },
+                { q: 'EN-A和EN-C伞在前缘塌陷测试中的主要区别？', options: ['EN-A不会塌陷','EN-A自动恢复，EN-C需主动干预','EN-A完全失效','没有区别','EN-A需抛副伞'] },
+                { q: '展弦比越高的伞意味着什么？', options: ['更便宜','滑翔比更高，但对塌陷更敏感','更重更耐用','更容易起伞','没有影响'] },
+                { q: 'EN认证中的"螺旋测试"主要测试什么？', options: ['特技能力','进入螺旋后能否安全改出','速度快不快','颜色好不好看','承重多大'] },
+                { q: '为什么EN-D不适合没有特技训练的人？', options: ['太贵','易进入不可恢复状态，需快速应急反应','太重背不动','只有竞赛选手买得起','不能普通飞行'] },
+                { q: '翼载荷对伞有什么影响？', options: ['越高越安全','越高越快越灵敏，但易塌陷恢复更难','不影响飞行','越高越稳定','只影响起飞'] },
+                { q: 'EN、LTF、DHV认证有什么区别？', options: ['没有区别','EN是欧洲标准，LTF/DHV是德国执行机构','EN是美国，LTF/DHV是欧洲','EN是旧标准','EN只认证伞，LTF/DHV只认证人'] },
+                { q: 'EN-B伞是否所有飞行员都能安全使用？', options: ['是，EN-B就是安全的','不一定，标准条件下安全，实际可能超出范围','只能教练用','是儿童用的','不需要SIV'] },
+                { q: '"加速系统"（Speed Bar）在EN各级别伞上的作用？', options: ['只是装饰','压加速棒增加速度，但EN-A效果有限，EN-D效果显著','增加高度','让伞更稳定','减少下沉率'] },
+                { q: '"大耳朵"（Big Ears）技术在各EN级别伞上的应用？', options: ['所有伞都不能用','EN-A最容易操作且安全，EN-D需谨慎使用','只有特技伞能用','会增加高度','会损坏伞'] }
+            ]
+        },
+        {
+            name: '飞行风格与技能偏好',
+            icon: '✈️',
+            questions: [
+                { q: '你最向往的飞行体验？', options: ['安全平稳看风景 → 休闲伞','飞得远探索新地方 → 越野伞','速度快贴地俯冲 → 速降伞','空中翻滚螺旋筋斗 → 特技伞','背着伞徒步登山飞回山谷 → 超轻伞'] },
+                { q: '你对速降飞行（Speed flying）的了解？', options: ['没听说过','知道是滑雪+滑翔，速度很快','了解风险：贴地飞行、反应时间极短','知道需专门速降伞，面积小速度快不能盘升','有实际经验或接受过速降训练'] },
+                { q: '你对特技飞行（Acro）的了解？', options: ['没听说过','看过视频很刺激想试试','了解需专门特技伞、SIV+特技训练、水面保护','知道各特技动作难度等级','已完成SIV，正在或已完成特技训练'] },
+                { q: '你对超轻伞（Hike & Fly）的了解？', options: ['没听说过','知道是轻量化伞方便爬山','了解为减重牺牲部分耐用性','知道多为EN-B级别，材料轻薄需小心维护','有Hike&Fly实际经验'] },
+                { q: '你对双人伞（Tandem）的了解？', options: ['没听说过','知道是带人飞','了解需双人教练证、商业保险、特殊伞翼','知道双人伞面积大承重高，起降技术要求不同','有双人飞行经验或教练资质'] },
+                { q: '你对动力伞（Paramotor）的了解？', options: ['没听说过','知道是背发动机平地起飞','了解需专门驾照、发动机维护、燃油管理、噪音法规','知道伞翼抗油腐蚀、低速性能好','有动力伞经验或正在接受培训'] },
+                { q: '你目前最想提升的飞行技能？', options: ['稳定起降安全享受 → 基础训练','XC越野飞得更远 → XC课程+越野伞','热气流盘升飞得更久 → SIV+热气流','速降体验速度 → 速降专项','特技挑战极限 → SIV+特技学校'] },
+                { q: '如果一把高级别伞和一把低级别伞价格相同，你怎么选？', options: ['选高级别，性能更好','选适合自己级别的','咨询教练根据技术和目标选择','选低级别安全第一','选高级别相信自己能力'] },
+                { q: '你的SIV完成度？', options: ['没参加过','基础SIV（1-2天）','完整SIV（3-5天）','SIV+定期复训','SIV+特技训练+复训'] },
+                { q: '你的累计飞行时长和频率？', options: ['<50小时，很少飞','50-200小时，偶尔飞','200-500小时，经常飞','500-1000小时，频繁飞','1000+小时，职业或几乎天天飞'] }
+            ]
+        },
+        {
+            name: '飞行技能深度评估',
+            icon: '🎓',
+            questions: [
+                { q: '你的起伞和控伞能力？', options: ['需教练辅助，起伞不稳定','能独立正起伞，偶尔有问题','能独立正反起伞，控伞稳定','各种风向稳定起伞，精准控伞','极限条件精准控伞，处理突发状况'] },
+                { q: '你的热气流盘升技术？', options: ['不会找热气流','偶尔找到但经常掉高','能稳定盘升不掉高','快速中心定位高效盘升','弱热气流也能盘升'] },
+                { q: '你的降落技术？', options: ['只能顺风降，需大场地','能侧风降，场地选择有限','各种风向安全降，包括小场地','能精准定点降落','狭小复杂场地精准降落'] },
+                { q: '你对"主动飞行"（Active Piloting）的理解？', options: ['没听说过','知道要一直操控伞，不能松手','了解通过重心转移和刹车预判气流，主动稳定伞翼','能在乱流中通过主动飞行保持伞翼稳定','主动飞行已成为下意识习惯，全时段感知伞翼状态'] },
+                { q: '你的越野飞行（XC）经验？', options: ['无XC经验，只飞训练场','尝试过几次，最远5-15km','规律XC，常规15-50km','经常长距离XC，50-100km','竞赛级XC，100km+或参赛'] },
+                { q: '你的飞行场地多样性？', options: ['只飞过1个训练场','飞过2-3个类似场地','飞过多种地形（山脊、平原、海岸）','飞过5个以上不同场地，熟悉各地特点','飞过10个以上国内外场地，极端条件也有经验'] },
+                { q: '热气流（Thermal）是如何形成的？', options: ['风把空气吹热形成的','地面被太阳加热后，上方空气受热膨胀、密度降低而上升形成的','大气压力突然变化产生的','只有夏天才会形成','是神话，不是真的'] },
+                { q: '热气流的典型形成时间和生命周期规律？', options: ['全天都有，没有规律','通常上午10点后开始形成，中午12-15点最强，傍晚减弱消散','只在凌晨形成','只在冬天形成','随机形成，无法预测'] },
+                { q: '什么样的地形最容易产生强烈热气流？', options: ['水面和雪地','深色岩石、裸露土地、城市建筑、朝南山坡','森林和草地','阴面的山谷','所有地形都一样'] },
+                { q: '热气流的风险有哪些？如何识别危险热气流？', options: ['热气流没有风险，越强烈越好','知道热气流会带来颠簸，但不会判断哪个危险','了解过度发展的积云会带来强下沉、雨水和乱流','能识别"蓝色热气流"和云下危险区，主动避开','能在强热气流中安全飞行，知道何时必须远离'] }
+            ]
+        },
+        {
+            name: '气象与装备知识',
+            icon: '☁️',
+            questions: [
+                { q: '什么是"窝风区"（Rotor/背风区）？如何判断和规避？', options: ['没听说过','知道是山后面的乱流区','了解窝风区是山体背风侧的旋转下沉气流，距离可达山体高度的5-10倍','能根据风向和山体形状判断窝风区范围，规划避开路线','能在复杂山地地形中识别窝风区边界，利用安全区过渡'] },
+                { q: '你如何判断当天的气象条件是否适合飞XC越野？', options: ['只看天气预报有没有雨','看风速是不是很小','综合评估：云底高度、热力指数、风速风向、湿度、锋面位置','会使用Skew-T图分析大气稳定度和对流潜能','能结合多个气象模型交叉验证，准确判断飞行窗口'] },
+                { q: '你会查询哪些气象预报来辅助飞行决策？', options: ['只看手机自带天气预报','看Windy或Meteoblue的基本风速温度','使用专业滑翔伞气象工具，查看云底高度、对流潜能、热力图','会读取Skew-T图，理解层结曲线','综合多个模型+现场观察实时修正判断'] },
+                { q: '如何判断气象发展趋势，避免飞行中被天气"困住"？', options: ['飞上去再看，不行就降落','看天气预报说几点下雨','观察云的生成速度、云底高度变化、风力增强趋势','能根据积云过发展迹象，提前规划撤离路线','有完整应急预案：备降场清单、通讯计划、地面接应'] },
+                { q: '不同的气象条件对伞翼选择有什么影响？', options: ['气象不影响伞的选择','风大的时候选小一点的伞','了解：强风天选翼载荷稍高的伞更稳定；弱热气流天选下沉率小的伞','能根据当天预报调整翼载荷来优化伞的性能','深入理解不同EN级别伞在强乱流中的表现差异'] },
+                { q: '你飞行前会做哪些气象方面的准备工作？', options: ['不看气象，到了场地再说','看天气预报有没有雨','查询多个气象源，确认风速、云底、热力条件','制作飞行计划：起飞时间、预期路线、备降场、撤离时机','完整流程：昨晚查预报→早上验证→起飞前观察→飞行中持续评估'] },
+                { q: '你的伞具维护习惯？', options: ['从不检查，飞就完了','偶尔看看有没有明显破损','定期自检线组、伞衣、气室','按厂商建议周期送专业机构检查','有完整的维护日志，定期更换易损件'] },
+                { q: '你对备份伞（副伞/Reserve）的了解？', options: ['没配备份伞','有但不知道什么情况下该抛','知道主伞不可控时抛，定期送检','了解不同抛伞时机，有抛伞练习经验','定期检查+送检+练习抛伞，有实际使用经验'] },
+                { q: '你对伞翼"年检"（Annual Check）的态度？', options: ['不需要年检，看起来没问题就行','听说过但觉得没必要','知道重要，偶尔送检','每年按时送专业机构年检','不仅年检，飞行前每次都自检'] },
+                { q: '你对滑翔伞材料老化的了解？', options: ['不知道材料会老化','知道紫外线会让材料变脆','了解UV、湿度、折叠方式对材料寿命的影响','知道不同材料（Porcher、Skytex、Dyneema）的寿命差异','能根据使用时间和条件判断伞是否需要更换'] }
+            ]
+        },
+        {
+            name: '心理素质与应急处置',
+            icon: '🛡️',
+            questions: [
+                { q: '你如何看待"今天不飞"这个决定？', options: ['失败，浪费时间','有点遗憾但能理解','明智决定，安全比飞行重要','经常做这种决定，我很谨慎','这是成熟飞行员最重要的能力之一'] },
+                { q: '当你看到其他飞行员飞得比你好或伞级别更高，你会？', options: ['羡慕，想尽快追上','有点压力但按自己节奏','向他们学习，但不盲目比较','专注自己的进步路径','每个人的路径不同，安全和快乐才是目标'] },
+                { q: '你是否曾经因为"面子"或"同伴压力"做过超出能力范围的飞行？', options: ['经常，不想被看不起','偶尔，事后后悔','很少有，但能理解那种感觉','从不，安全是自己的事','能主动抵制同伴压力，甚至劝别人不要冒险'] },
+                { q: '你认为滑翔伞飞行中最危险的因素是什么？', options: ['伞的质量问题','天气不好','飞行员自己的判断和决策失误','运气不好','装备故障'] },
+                { q: '飞行中遇到"前缘塌陷"（Front Collapse），正确的处置步骤是什么？', options: ['立即抛副伞','双手同时大力拉刹车，试图强行打开','保持冷静，松刹车让伞自行重新充气；如未恢复，轻微踩加速帮助充气','拼命左右摇晃身体试图甩开塌陷','立即改出方向，全速飞离该区域'] },
+                { q: '伞翼进入"深螺旋"（Deep Spiral）无法改出，你应该？', options: ['继续尝试重心转移和松刹车','立即抛副伞，不要犹豫','加大螺旋速度，用离心力甩出去','双手同时拉死刹车试图减速','闭上眼睛等待自然停止'] },
+                { q: '什么情况下应该抛副伞（Reserve）？', options: ['只要感到紧张就抛','主伞出现小面积塌陷时就抛','主伞完全失控、无法改出的深螺旋、严重线组缠绕时','降落前抛副伞练习','只有在教练指示时才抛'] },
+                { q: '常见的"过度反应"（Overreaction）错误有哪些？', options: ['遇到小塌陷时猛拉刹车或急转向','感觉到下沉气流时恐慌性加速远离','遇到阵风时过度修正导致摆荡','以上都是','过度反应不是大问题'] },
+                { q: '以下哪些是常见的飞行条件判断错误？', options: ['"别人能飞我也能飞"——忽视个人技术差异','"风不大就能飞"——忽视阵风、乱流和风向','"好久没飞了今天必须飞"——忽视当天实际条件','以上都是','这些都不是错误'] },
+                { q: '以下哪些是常见的装备使用错误？', options: ['起飞前不检查伞衣、线组、锁扣是否完好','使用超出使用寿命的伞翼（"看起来还能飞"）','备份伞过期未检，或安装在不易取用的位置','以上都是','这些都不是错误'] }
+            ]
+        }
+    ];
+
+    // ================== 状态管理 ==================
+    let currentPage = 'welcome';
+    let vetoAnswers = {};
+    let quizAnswers = {};
+    let currentQuestion = 0;
+    let vetoPassed = false;
+
+    // 全局题目索引（用于计算进度）
+    let allQuestions = [];
+    quizSections.forEach((sec, si) => {
+        sec.questions.forEach((q, qi) => {
+            allQuestions.push({ sectionIndex: si, questionIndex: qi, globalIndex: allQuestions.length });
+        });
+    });
+
+    // ================== 页面导航 ==================
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        currentPage = pageId;
+        window.scrollTo(0, 0);
+    }
+
+    function goToWelcome() { showPage('pageWelcome'); }
+    function goToVeto() { showPage('pageVeto'); renderVeto(); }
+    function goToQuiz() { 
+        if (!vetoPassed) { alert('请先通过一票否决项检查'); return; }
+        currentQuestion = 0; 
+        showPage('pageQuiz'); 
+        renderQuestion(); 
+    }
+
+    // ================== 否决项渲染 ==================
+    function renderVeto() {
+        const container = document.getElementById('veto-container');
+        container.innerHTML = vetoQuestions.map((vq, i) => `
+            <div class="veto-item">
+                <div class="veto-item-title">否决项${i+1}：${vq.title}</div>
+                <div class="veto-options options">
+                    ${vq.options.map((opt, j) => `
+                        <div class="option" onclick="selectVeto('${vq.id}', '${opt.value}', this)">
+                            <div class="option-letter">${String.fromCharCode(65+j)}</div>
+                            <div>${opt.text}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function selectVeto(id, value, el) {
+        vetoAnswers[id] = value;
+        const parent = el.closest('.veto-options');
+        parent.querySelectorAll('.option').forEach(opt => {
+            opt.classList.remove('selected', 'danger-selected', 'safe-selected');
+        });
+        el.classList.add('selected');
+        el.classList.add(value === 'danger' ? 'danger-selected' : 'safe-selected');
+        checkVetoComplete();
+    }
+
+    function checkVetoComplete() {
+        const answered = Object.keys(vetoAnswers).length;
+        if (answered < 6) return;
+        
+        const hasDanger = Object.values(vetoAnswers).some(v => v === 'danger');
+        const result = document.getElementById('veto-result');
+        const nextBtn = document.getElementById('veto-next-btn');
+        
+        if (hasDanger) {
+            result.className = 'veto-result fail';
+            result.innerHTML = '❌ 一票否决项未通过<br><br>您选择了危险选项，说明目前不适合升级。<br>请先补齐短板（SIV课程、恢复动作训练、安全意识培养），半年后再评估。<br><br>安全比面子重要一万倍。';
+            vetoPassed = false;
+            nextBtn.disabled = true;
+        } else {
+            result.className = 'veto-result pass';
+            result.innerHTML = '✅ 一票否决项全部通过<br>请继续完成50题评分测试。';
+            vetoPassed = true;
+            nextBtn.disabled = false;
+        }
+    }
+
+    // ================== 答题渲染 ==================
+    function renderQuestion() {
+        const qi = allQuestions[currentQuestion];
+        const sec = quizSections[qi.sectionIndex];
+        const q = sec.questions[qi.questionIndex];
+        
+        document.getElementById('quiz-section-label').textContent = sec.name;
+        document.getElementById('quiz-counter').textContent = `${currentQuestion + 1}/50`;
+        document.getElementById('quiz-progress').style.width = `${(currentQuestion / 50) * 100}%`;
+        
+        const globalQNum = qi.globalIndex + 1;
+        const key = `q${globalQNum}`;
+        const selected = quizAnswers[key];
+        
+        document.getElementById('quiz-content').innerHTML = `
+            <div class="section-title"><div class="section-icon">${sec.icon}</div>${sec.name}</div>
+            <div class="question-text">
+                <span class="question-num">Q${globalQNum}.</span>${q.q}
+            </div>
+            <div class="options">
+                ${q.options.map((opt, i) => {
+                    const letter = String.fromCharCode(65 + i);
+                    const isSelected = selected === letter;
+                    return `<div class="option ${isSelected ? 'selected' : ''}" onclick="selectAnswer('${key}', '${letter}')">
+                        <div class="option-letter">${letter}</div>
+                        <div>${opt}</div>
+                    </div>`;
+                }).join('')}
+            </div>
+        `;
+        
+        document.getElementById('quiz-prev-btn').style.display = currentQuestion === 0 ? 'none' : 'block';
+        document.getElementById('quiz-next-btn').textContent = currentQuestion === 49 ? '查看结果' : '下一题';
+        document.getElementById('quiz-next-btn').disabled = !selected;
+    }
+
+    function selectAnswer(key, value) {
+        quizAnswers[key] = value;
+        renderQuestion();
+    }
+
+    function nextQuestion() {
+        if (currentQuestion < 49) {
+            currentQuestion++;
+            renderQuestion();
+        } else {
+            calculateResult();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestion > 0) {
+            currentQuestion--;
+            renderQuestion();
+        }
+    }
+
+    // ================== 结果计算 ==================
+    function calculateResult() {
+        // 检查是否全部作答
+        for (let i = 1; i <= 50; i++) {
+            if (!quizAnswers[`q${i}`]) {
+                currentQuestion = i - 1;
+                renderQuestion();
+                alert(`请回答第${i}题`);
+                return;
+            }
+        }
+        
+        // 计分：A=1, B=2, C=3, D=4, E=5
+        const scoreMap = { A: 1, B: 2, C: 3, D: 4, E: 5 };
+        let totalScore = 0;
+        const sectionScores = [];
+        let qIndex = 0;
+        
+        quizSections.forEach(sec => {
+            let secScore = 0;
+            let secMax = 0;
+            sec.questions.forEach(() => {
+                const ans = quizAnswers[`q${qIndex + 1}`];
+                const score = scoreMap[ans] || 1;
+                secScore += score;
+                secMax += 5;
+                totalScore += score;
+                qIndex++;
+            });
+            sectionScores.push({
+                name: sec.name,
+                score: secScore,
+                max: secMax,
+                percent: Math.round((secScore / secMax) * 100)
+            });
+        });
+        
+        const maxTotal = 250;
+        const totalPercent = Math.round((totalScore / maxTotal) * 100);
+        
+        // 确定推荐级别
+        let level, levelClass, levelTitle, levelDesc;
+        if (totalPercent <= 40) {
+            level = 'EN-A（入门级）'; levelClass = 'level-a'; levelTitle = '推荐：入门级伞——容错率最高，伞自动救你';
+            levelDesc = '你的评估结果显示，目前最适合EN-A级别伞翼。EN-A伞具有最高的被动安全性，在出现状况时能自动恢复稳定，非常适合初学者和休闲飞行员。建议你优先积累飞行时长，打好基本功，不要急于升级。';
+        } else if (totalPercent <= 55) {
+            level = 'EN-B（休闲进阶）'; levelClass = 'level-b'; levelTitle = '推荐：休闲进阶伞——好玩又安全，甜点区';
+            levelDesc = '你的能力匹配EN-B级别伞翼。这是大多数飞行员停留最久的"甜点区"——性能比EN-A更好，能完成简单的越野飞行，同时仍保持良好的被动安全性。建议继续保持规律飞行，适时复训SIV课程。';
+        } else if (totalPercent <= 70) {
+            level = 'EN-C（运动级）'; levelClass = 'level-c'; levelTitle = '推荐：运动级伞——分水岭，自己救自己';
+            levelDesc = '你的评估结果显示可以考虑EN-C级别伞翼。这是一个重要的分水岭——EN-C要求飞行员具备主动飞行能力，能在状况中自主改出。建议在资深教练指导下过渡，确保SIV课程是最新的。';
+        } else if (totalPercent <= 85) {
+            level = 'EN-D（高性能）'; levelClass = 'level-d'; levelTitle = '推荐：高性能伞——零容忍，专属于少数人';
+            levelDesc = '你的评估结果匹配EN-D级别伞翼。这类伞翼性能卓越但容错率极低，要求飞行员具备快速、准确的应急反应能力。只有经验丰富、SIV训练完备、心理素质过硬的飞行员才适合。升级前务必与教练深入沟通。';
+        } else {
+            level = 'EN-D+（竞赛/特技）'; levelClass = 'level-e'; levelTitle = '推荐：竞赛/特技级——极限运动，专业专属';
+            levelDesc = '你的评估结果显示具备竞赛或特技级伞翼的能力基础。但这仅是纸面评估，实际特技飞行需要专门的特技伞、水面保护训练和专业教练指导。如果确实想走这条路，建议联系专业特技学校。';
+        }
+        
+        // 找短板
+        const weakSections = sectionScores.filter(s => s.percent < 60).map(s => s.name);
+        
+        // 生成报告HTML
+        const resultHTML = `
+            <div class="result-header">
+                <div class="result-icon">🪂</div>
+                <div class="result-level ${levelClass}">${level}</div>
+                <div class="result-title">${levelTitle}</div>
+                <div class="result-subtitle">综合得分 ${totalScore}/250 (${totalPercent}%)</div>
+            </div>
+            
+            <div class="result-section">
+                <h3>📊 各维度得分</h3>
+                <div class="dimension-scores">
+                    ${sectionScores.map(s => `
+                        <div class="dim-item">
+                            <div class="name">${s.name}</div>
+                            <div class="score" style="color: ${s.percent >= 80 ? '#43a047' : s.percent >= 60 ? '#1e88e5' : '#e53935'}">${s.score}<span>/${s.max}</span></div>
+                        </div>
+                    `).join('')}
+                </div>
+                ${sectionScores.map(s => `
+                    <div class="grade-bar">
+                        <div class="grade-label">${s.name.substring(0, 4)}</div>
+                        <div class="grade-track"><div class="grade-fill" style="width: ${s.percent}%; background: ${s.percent >= 80 ? '#43a047' : s.percent >= 60 ? '#1e88e5' : '#e53935'}"></div></div>
+                        <div class="grade-value">${s.percent}%</div>
+                    </div>
+                `).join('')}
+            </div>
+            
+            <div class="result-section">
+                <h3>🎯 评估结论</h3>
+                <div class="result-desc">${levelDesc}</div>
+            </div>
+            
+            ${weakSections.length > 0 ? `
+            <div class="result-section">
+                <h3>⚠️ 需要加强的维度</h3>
+                <div class="result-desc">
+                    以下维度得分偏低，建议优先补强：<br><br>
+                    ${weakSections.map(s => `• <strong>${s}</strong>：建议系统学习相关知识，或参加针对性训练`).join('<br>')}
+                </div>
+            </div>
+            ` : ''}
+            
+            <div class="result-section">
+                <h3>📋 测试详情</h3>
+                <div style="font-size: 13px; color: var(--text-mid); line-height: 1.8;">
+                    • 一票否决项：全部通过 ✅<br>
+                    • 答题数量：50/50 ✅<br>
+                    • 评估标准：EN 926-1 / LTF / DHV<br>
+                    • 重要提醒：本测试仅供参考，实际选伞务必咨询持证教练
+                </div>
+            </div>
+            
+            <div class="action-box">
+                <h4>💡 下一步建议</h4>
+                <p>
+                    ${totalPercent < 60 ? '建议先不要考虑升级，专注打好基础。多飞、多学、多和教练沟通。' : 
+                      totalPercent < 75 ? '你已经具备了不错的飞行基础，可以考虑在教练指导下尝试更高级别伞翼。' : 
+                      '你的能力评估结果很好，但切记：能力评估≠实际飞行能力。升级前务必和教练确认。'}
+                </p>
+            </div>
+            
+            <button class="restart-btn" onclick="restart()">重新测试</button>
+            
+            <div class="disclaimer">
+                ⚠️ 免责声明：本测试基于 EN 926-1 / LTF / DHV 国际认证标准及飞行者Mark教学经验编制，结果仅供参考，不构成飞行资格认定或安全保证。实际选伞、飞行决策及伞翼升级请务必咨询你的持证教练。滑翔伞是高风险运动，安全责任由飞行员本人承担。
+            </div>
+        `;
+        
+        document.getElementById('result-content').innerHTML = resultHTML;
+        showPage('pageResult');
+    }
+
+    function restart() {
+        vetoAnswers = {};
+        quizAnswers = {};
+        currentQuestion = 0;
+        vetoPassed = false;
+        showPage('pageWelcome');
+    }
+    </script>
+</body>
+</html>
